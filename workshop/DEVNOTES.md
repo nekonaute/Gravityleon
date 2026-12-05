@@ -95,6 +95,7 @@ The fruit lessons display the following command text. A and B appear as green an
 | Tongue ! | `Joypad (B) - keyboard <X>` |
 | Extend or Swallow Tongue ! | `Joypad LT or RT - keyboard <C> and <V>` |
 | Look down ! | `Right Stick or keyboard <Alt>+<Down>` |
+| Press Shift+s to switch visual styles | none: `Shift+s` is in keyboard blue within the message |
 | Dash ! | `Joypad RB or LB - Keyboard <Shift>` |
 
 The single-character title reads `Press A or <spacebar>`. The shipped level uses keys and flags as objectives. Custom maps can place stars with `*`. In a map without an exit, collecting the last star finishes the run.
@@ -233,7 +234,7 @@ The golden key taken -- the first time -- the modes' clocks fade out (`golden_cl
 Then the golden run: the screen goes black (`golden_fade_out`, 1 s); the world is put back as at the very start --
 every key in its place, every door shut but the golden one the key went into (the next golden key can only open the
 other), the fruits back -- but bare of help: no flags but the black one (furled again), no hat anywhere (not on him, not at its spot), no golden fly
-at the lamps (the dark is dark), no banana, kaki or double cherries, and the double jump's and the tongue's fruits
+at the lamps (the dark is dark), no banana, kaki, adjustable wrench or double cherries, and the double jump's and the tongue's fruits
 say nothing -- and comes back on the start (`golden_fade_in`, 1 s). Over it, a dark light (`golden_light_height`,
 3 tiles up): Leon, facing right -- his colour kept (gold: the Solo door was his way in) --, shows in it (`golden_leon_fade_in`, 3 s) as it shows (`golden_light_fade_in`, 2 s),
 then drops, and his clock -- SOLO RUN, the only one, its letters in the title's rolling rainbow -- fades in
@@ -242,7 +243,10 @@ then drops, and his clock -- SOLO RUN, the only one, its letters in the title's 
 From GO, the clock runs and the start is his one checkpoint (no pineapple shows): keys still open their doors, and only the Solo clock and highscore count. The golden key fades the music out. Opening the Love door during Solo, or crossing it already open, keeps the tower route silent. The tower is empty and can be crossed freely. Reaching it leaves the player in control and Solo continues.
 Before the black flag, dying, falling off the map, or reaching the time limit starts a fresh Solo attempt with the same character and the 3, 2, 1, GO countdown. The golden key is only a key in it (the left golden door's): the run goes on, up the shaft, through
 the right golden door -- open still -- along the room, to the black flag. Touched, it goes up and stops the clock:
-`SOLO RUN COMPLETED !` appears at the top of the screen and the current character’s five Solo times appear at the bottom while near the flag. A qualifying time in an eligible run opens initials entry there. The raised flag becomes the checkpoint. (Into
+`SOLO RUN COMPLETED !` appears at the top of the screen and the current character’s five Solo times appear at the bottom while near the flag. A qualifying time in an eligible run opens initials entry there. The raised flag becomes the checkpoint. From then on, until another golden run starts, the tower's top -- empty in Solo -- says
+"You are alone." to Leon or Anna standing on it: black, at the lessons' place and size, whole over the top's middle tiles,
+fading out over its outermost tile each side, and never shown off it or from below it (only with the character's centre over
+the top: standing on it, or jumping above it). (Into
 the snail again: another golden run, the black flag furled again till its end -- each one done, its time against the
 highscores, as many as are run before the game is closed; none in debug mode, as ever.)
 The regular game's ending (`workshop/specs and corrections/ending (draft).png`), through the Love room, up the tower: on its top -- the level's highest
@@ -297,7 +301,7 @@ circle, the keyboard's keys in blue: Y starts Leon's game, X Anna's, A nothing. 
 reads "GAME OVER (AGAIN)" between three hearts a side, and goes back to that title. What has been finished counts
 till the game is closed -- launched again, it starts with Leon's game (a game finished in debug mode counts too).
 - **Her start**: her hat on, her tongue and her double jump from the start -- no fruit to eat for them, nor the
-  lessons' (the banana, the kaki, the cherries): none of them in her game, the hat's spot empty. Instead, 4 tiles
+  lessons' (the banana, the kaki, the adjustable wrench, the cherries): none of them in her game, the hat's spot empty. Instead, 4 tiles
   left of where she starts, a grape (a purple bunch). Eating it shows the dash lesson. She can already dash from the start. The grape is absent during a Solo Run.
 - **Her drawing**: the tower's Anna, played -- white as he is (gold through the Solo door, pink through the Love
   door in a regular game and grey there in Solo), her round body in the cube's place (36 × 27 pixels for the drawn cube, a shared 30 × 38 pixel hitbox for movement), her
@@ -463,6 +467,10 @@ new frame, neither tucks them nor swings them yet: landing on a gravity tile, hi
   cube goes in,
   `U` a banana (eaten, it says "Swallow the fly !"), `Z` a kaki (eaten, it
   says "Look down !" -- Right Stick or Alt+Down -- a little before the first cliff of level 01),
+  `W` an adjustable wrench (after `workshop/specs and corrections/cle_a_molette.png`; eaten, it says "Press Shift+s to switch
+  visual styles" -- in level 01, in the ice corridor from the purple key's room to the colour room; like the banana and the kaki,
+  advice only: not in Anna's game nor in a golden run. Wrenches follow the other fruits in a report's `fruits.eaten`, so a
+  report written before the wrench still replays right),
   `K` a blue key and `l` a blue door (only the blue key opens a blue door, only the red one a red
   door; taken: harder mode), `k` a green key and `g` a green door (the same, in green; taken: dark mode), `p` a purple key and `q` a purple door,
   `o` the golden key and `O` a golden door (the key glows; it starts no mode and no clock, and opens one golden door, the first it meets),

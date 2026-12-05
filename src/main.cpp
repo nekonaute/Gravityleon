@@ -833,7 +833,8 @@ struct Tune {
 // light fading as Leon goes down it, 'I' a lamp post: a pole two tiles tall on the ground under
 // this tile (or hanging from the ceiling over it), a golden fly circling its top that lights the
 // dark, 'i' a lamp post with no fly yet, 'U' a banana (eaten, it says to swallow the fly), 'Z' a
-// kaki (eaten, it says to look down -- the right stick, or Alt+Down), 'K' a
+// kaki (eaten, it says to look down -- the right stick, or Alt+Down), 'W' an adjustable wrench (eaten, it
+// says that Shift+S switches the look), 'K' a
 // blue key, 'l' a blue door (only the blue key opens it, as only the red one opens 'L'), 'J' the
 // blue flag: the end of dark mode (its clock stops, the music changes) and the start of harder
 // mode, 'V' the violet flag: the end of harder mode and the start of cameleon mode, 'k' a green
@@ -859,6 +860,8 @@ static int gravityFrame(char c) {
 }
 static bool iceGravity(char c) { return c == 'u' || c == '(' || c == 'n' || c == ')'; }
 static bool tongueBounces(char c) { return c == '~' || iceGravity(c); }   // (ice, and ice gravity)
+// A fruit that gives nothing but a word of advice: the banana ('U'), the kaki ('Z'), the adjustable wrench ('W').
+static bool adviceFruit(char k) { return k == 'U' || k == 'Z' || k == 'W'; }
 static constexpr char kHatDropIce = ']';      // rightward ice at the first bend of the Solo pit
 struct Level {
     int w = 0, h = 0;
@@ -873,7 +876,7 @@ struct Level {
     std::vector<char> pineKind;
     bool pineapple(size_t i) const { return pineKind[i] == 'A'; }
     std::vector<Vector2> fruits;              // ability fruits...
-    std::vector<char> fruitKind;              // ...'D' double jump, 'T' tongue, 'U' banana, 'Z' kaki (those two: advice only)
+    std::vector<char> fruitKind;              // ...'D' double jump, 'T' tongue, 'U' banana, 'Z' kaki, 'W' adjustable wrench (those three: advice only)
     std::vector<Vector2> flySpots;            // 'F': where flies start (else, in a level without lamps: anywhere)
     Rectangle exitRect{0, 0, 0, 0};           // 'E' tiles: the exit, the red key -- floating at their middle
     bool hasExit = false;
@@ -964,6 +967,7 @@ struct Level {
         for (Flag& fl : flags) fl = Flag{};
         blackFlag = Flag{};
         std::vector<std::pair<int, int>> lampTiles, poleTiles;
+        std::vector<Vector2> wrenches;                   // ('W': fruits too, but after the others -- see below)
         std::vector<bool> poleOnWall;                    // ('7' '8' '9': a fly's pole sticking out of the wall beside it, whatever else)
         auto addTile = [](Rectangle& rect, bool& has, int x, int y) {   // a flag's tiles: the box round them all
             Rectangle r = {x * kTile, y * kTile, kTile, kTile};
@@ -1002,6 +1006,7 @@ struct Level {
                 }
                 else if (c == 'h') { spareHats.push_back({(x + 0.5f) * kTile, (y + 0.5f) * kTile}); c = ' '; }
                 else if (c == 'D' || c == 'T' || c == 'U' || c == 'Z') { fruits.push_back({(x + 0.5f) * kTile, (y + 0.5f) * kTile}); fruitKind.push_back(c); c = ' '; }
+                else if (c == 'W') { wrenches.push_back({(x + 0.5f) * kTile, (y + 0.5f) * kTile}); c = ' '; }
                 else if (c == 'K') { blueKeys.push_back({(x + 0.5f) * kTile, (y + 0.5f) * kTile}); c = ' '; }
                 else if (c == 'k') { greenKeys.push_back({(x + 0.5f) * kTile, (y + 0.5f) * kTile}); c = ' '; }
                 else if (c == 'p') { purpleKeys.push_back({(x + 0.5f) * kTile, (y + 0.5f) * kTile}); c = ' '; }
@@ -1025,6 +1030,9 @@ struct Level {
                 else if (c == 'b') { addTile(blackFlag.rect, blackFlag.has, x, y); c = ' '; }
                 else if (c == '*') { stars.push_back({(x + 0.5f) * kTile, (y + 0.5f) * kTile}); c = ' '; }
             }
+        // The adjustable wrenches go after the other fruits, not in map order: those keep their numbers --
+        // a bug report's fruits.eaten from before the wrench still reads right (the wrench: not eaten).
+        for (Vector2 w : wrenches) { fruits.push_back(w); fruitKind.push_back('W'); }
         auto checkpointAt = [&](Vector2 p, char kind) { pines.push_back(p); pineKind.push_back(kind); return (int)pines.size() - 1; };
         for (int k = 0; k < flCount; k++)                // the flags' and keys' checkpoints: after the pineapples
             if (flags[k].has) flags[k].pine = checkpointAt({flags[k].rect.x + flags[k].rect.width / 2, flags[k].rect.y + flags[k].rect.height / 2}, kFlagLetters[k]);
@@ -2336,7 +2344,7 @@ struct Game {
         eatenBy = -1;
         hatLoose = hatOnTongue = false; hatPutT = -1; fromSuicide = wantCountdown = timeUp = timeUpOver = false;
         // Anna: her hat, her tongue, her double jump from the start -- their fruits, and the lessons' (the
-        // banana, the kaki, the cherries), not in her game; her grape instead (the dash's lesson).
+        // banana, the kaki, the adjustable wrench, the cherries), not in her game; her grape instead (the dash's lesson).
         grapeEaten = false;
         if (anna) {
             hatTaken = hasHat = true;
@@ -2369,7 +2377,7 @@ struct Game {
         if (pine < 0) return;                            // (easy mode -- or no such key here: the start)
         startPart = part;
         canDouble = canTongue = true;
-        for (size_t i = 0; i < level.fruits.size(); i++) if (level.fruitKind[i] != 'U' && level.fruitKind[i] != 'Z') fruitEaten[i] = true;
+        for (size_t i = 0; i < level.fruits.size(); i++) if (!adviceFruit(level.fruitKind[i])) fruitEaten[i] = true;
         if (level.hasHatSpot) hatTaken = hasHat = true;
         finished = true;                                 // (easy mode: not run, no clock)
         completed = part > 1;                            // the red key: taken, if before
@@ -2420,9 +2428,9 @@ struct Game {
             if (keep[i]) { doorT[i] = t.doorGold + t.doorFade; openDoor(i); }
         hatTaken = true; hasHat = false; hatLoose = false;   // (not on him, not at its spot)
         // No golden fly at the lamps (the dark is dark), no word of advice (the banana, the kaki, the
-        // double cherries gone; the double jump's and the tongue's fruits say nothing): he knows.
+        // adjustable wrench, the double cherries gone; the double jump's and the tongue's fruits say nothing): he knows.
         flies.erase(std::remove_if(flies.begin(), flies.end(), [](const Fly& f) { return f.lamp >= 0 || f.home >= 0; }), flies.end());
-        for (size_t i = 0; i < level.fruits.size(); i++) if (level.fruitKind[i] == 'U' || level.fruitKind[i] == 'Z') fruitEaten[i] = true;
+        for (size_t i = 0; i < level.fruits.size(); i++) if (adviceFruit(level.fruitKind[i])) fruitEaten[i] = true;
         cherryEaten.assign(cherryEaten.size(), true);
         facing = 1;                                          // (facing right, whatever he faced)
         notePowers(5);
@@ -2674,6 +2682,7 @@ struct Game {
         cam = prevCam = {pos.x, pos.y - kLeonH / 2};
         dead = false; deadT = 0; pieces.clear(); goneT = lostT = -1;
         parts.clear();                                // (saliva, dust, sparks: none from before)
+        lessonText = lessonWord = lessonSub = nullptr; lessonT = -1;   // (a lesson up as he died: gone in the black, not back with him)
         eatenBy = -1;
         for (Monster& m : monsters) {                 // the Monstermunchs: asleep again, mouths shut
             m.calm();
@@ -4698,6 +4707,17 @@ struct Game {
             if (fabsf(h.p.y - camW.y) < v.y / 2 + t.endHeartSize) r = fmaxf(r, h.p.x + t.endHeartSize / 2);
         return r;
     }
+    // "You are alone.": a golden run done (its black flag up), on the tower's top -- the ending's place, where
+    // the other one waits in a regular game, empty in Solo. How much of it shows (drawHud): whole over the top's
+    // middle tiles, fading out over its outermost tile each side; none off it, nor under it (his centre must
+    // be over the top: on it, or jumping above it -- not on the tower's sides or ledges below).
+    float aloneA() const {
+        if (!goldenRun || !goldenDone || level.endX0 < 0 || dead || gone()) return 0;
+        Vector2 c = centreW();
+        if (c.y >= level.endY * kTile) return 0;
+        float x0 = level.endX0 * kTile, x1 = (level.endX1 + 1) * kTile;
+        return clampf(fminf(c.x - x0, x1 - c.x) / kTile, 0, 1);
+    }
     // The hearts: born between the two, each going its own way -- straight on, its heading wandering
     // (ending_heart_turn), at ending_heart_speed -- and drifting up (ending_heart_rise): an active
     // Brownian particle. From their middle, ending_heart_fade_from times the distance between them,
@@ -5431,6 +5451,9 @@ struct Game {
                 } else if (kind == 'Z') {                // the kaki: the same -- looking down
                     abilityText = "KAKI";
                     lessonHow("Look down !", "{v}Right Stick{i} or keyboard {b}<Alt>+<Down>");
+                } else if (kind == 'W') {                // the adjustable wrench: the same -- the look (sketch, engraving)
+                    abilityText = "WRENCH";
+                    lesson("Press Shift+s to switch visual styles", "Shift+s", kKeyBlue);   // (the key in a lesson's keyboard blue)
                 } else {
                     if (dj) canDouble = true; else canTongue = true;
                     abilityText = dj ? "DOUBLE JUMP" : "TONGUE";
@@ -9607,6 +9630,41 @@ static void drawFruits(const Game& g, float angle) {
             inkLine({0, -6.5f}, {1, -11}, 2.2f, stem);
             rlPopMatrix();
             continue;
+        } else if (g.level.fruitKind[i] == 'W') {           // the adjustable wrench (workshop/specs and corrections/cle_a_molette.png):
+            // steel, inked as one shape -- two jaws open at the top, the worm screw in its window under them, a
+            // long handle with a slot down it and a hole at its end -- tilted, its head up and to the right.
+            const Color steel = {186, 192, 200, 255}, deep = {124, 131, 143, 255};
+            const float e = 1.5f;                            // the ink round it all
+            rlRotatef(38, 0, 0, 1);
+            rlScalef(0.9f, 0.9f, 1);
+            auto poly = [](const Vector2* q, int n, float grow, Color col) {   // a convex piece; grown: its outline too
+                for (int k = 1; k + 1 < n; k++) { DrawTriangle(q[0], q[k], q[k + 1], col); DrawTriangle(q[0], q[k + 1], q[k], col); }   // (both windings: one shows)
+                if (grow > 0)
+                    for (int k = 0; k < n; k++) { inkLine(q[k], q[(k + 1) % n], 2 * grow, col); DrawCircleV(q[k], grow, col); }
+            };
+            const Vector2 head[4] = {{-6.5f, -10}, {6.5f, -10}, {6.5f, -5}, {-6.5f, -5}};
+            const Vector2 neck[4] = {{-6.5f, -5}, {6.5f, -5}, {3.6f, -1}, {-3.6f, -1}};
+            const Vector2 handle[4] = {{-3.6f, -1}, {3.6f, -1}, {3.6f, 13}, {-3.6f, 13}};
+            const Vector2 jawL[4] = {{-6.5f, -10}, {-2.2f, -10}, {-3.0f, -16}, {-7.2f, -15}};   // the fixed jaw, taller...
+            const Vector2 jawR[4] = {{2.2f, -10}, {6.5f, -10}, {6.9f, -13.5f}, {2.8f, -14.5f}}; // ...the one that moves
+            for (int pass = 0; pass < 2; pass++) {           // the ink, grown -- then the steel over it: one outline round the whole
+                float grow = pass == 0 ? e : 0;
+                Color col = pass == 0 ? kInk : steel;
+                for (const Vector2* q : {head, neck, handle, jawL, jawR}) poly(q, 4, grow, col);
+                DrawCircleV({0, 13}, 3.6f + grow, col);      // the handle's round end
+            }
+            DrawRectangleRec({-3.0f, -8.6f, 6.0f, 2.8f}, deep);   // the worm screw, in its window...
+            for (int k = 0; k < 3; k++) inkLine({-1.8f + 1.8f * k, -8.4f}, {-1.2f + 1.8f * k, -6.0f}, 0.9f, kInk);   // ...its thread
+            DrawRectangleLinesEx({-3.0f, -8.6f, 6.0f, 2.8f}, 0.9f, kInk);
+            DrawRectangleRec({-1.3f, 1.2f, 2.6f, 7.6f}, deep);   // the slot down the handle, rounded at both ends
+            DrawCircleV({0, 1.2f}, 1.3f, deep);
+            DrawCircleV({0, 8.8f}, 1.3f, deep);
+            DrawCircleV({0, 13}, 1.7f, kInk);                // the hole at its end: the paper through it
+            DrawCircleV({0, 13}, 1.0f, kPaper);
+            inkLine({-2.5f, 0.5f}, {-2.5f, 10.5f}, 1.1f, fade(kIceShine, 0.9f));   // the shine, as on the other fruits
+            DrawCircleV({-4.4f, -8.4f}, 1.1f, fade(kIceShine, 0.9f));
+            rlPopMatrix();
+            continue;
         } else {
             DrawCircleV({0, 0}, 9, {80, 110, 210, 255});
             for (int k = 0; k < 5; k++) {
@@ -10389,6 +10447,10 @@ static void drawHud(const Game& g, const Scores& sc, const NameEntry& en, bool c
             float w = howLine(g.lessonSub, 0, y, small, lessonA, ink, false);
             howLine(g.lessonSub, (sw - w) / 2, y, small, lessonA, ink, true);
         }
+    } else if (float aloneA = g.aloneA(); aloneA > 0) {   // the Solo Run done, on the tower's top: alone (Game::aloneA)
+        const char* msg = "You are alone.";
+        int big = (int)(34 * ui);                        // (as a lesson: its size, its line -- in black ink)
+        DrawText(msg, (sw - MeasureText(msg, big)) / 2, (int)lessonY, big, fade(kInk, aloneA));
     } else if (g.cpMsg > 0) {
         const char* msg = "CHECKPOINT";
         int big = (int)(40 * ui);
